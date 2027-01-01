@@ -49,7 +49,7 @@ El `baseHref` es relativo (`./` en `angular.json`), así la app funciona tanto e
    La baraja ya viene mezclada (algoritmo Fisher-Yates).
 2. **Toca la carta otra vez** para pausar, y una vez más para continuar. Al continuar
    se repite la carta que está en pantalla.
-3. **Toca la carta dos veces seguidas**, o usa el icono de flechas cruzadas que está
+3. **Toca la carta dos veces seguidas**, o usa el icono de flecha circular que está
    sobre ella, para barajar de nuevo. Si hay una ronda a medias, queda en pausa y se
    pide confirmación antes de borrarla.
 
