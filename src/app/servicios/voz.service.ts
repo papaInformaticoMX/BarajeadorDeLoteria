@@ -66,22 +66,24 @@ export class VozService {
       lectura.voice = voz;
     }
 
-    const terminarEn = (ms: number) => {
+    const terminar = () => {
       // El navegador también avisa de las lecturas canceladas: se ignoran.
-      if (this.lecturaActual !== lectura) {
-        return;
-      }
-      clearTimeout(this.limite);
-      this.limite = setTimeout(() => {
+      if (this.lecturaActual === lectura) {
         this.lecturaActual = null;
+        clearTimeout(this.limite);
         alTerminar?.();
-      }, ms);
+      }
     };
-    lectura.onend = () => terminarEn(0);
-    lectura.onerror = () => terminarEn(ESPERA_SIN_VOZ_MS);
+    lectura.onend = terminar;
+    lectura.onerror = () => {
+      if (this.lecturaActual === lectura) {
+        clearTimeout(this.limite);
+        this.limite = setTimeout(terminar, ESPERA_SIN_VOZ_MS);
+      }
+    };
 
     this.lecturaActual = lectura;
-    terminarEn(LIMITE_LECTURA_MS);
+    this.limite = setTimeout(terminar, LIMITE_LECTURA_MS);
     this.sintesis.speak(lectura);
   }
 

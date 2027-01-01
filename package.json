@@ -7,6 +7,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
+    "test": "ng test --no-watch",
+    "imagenes": "node herramientas/optimizar-imagenes.mjs",
     "build:gh-pages": "ng build --configuration production",
     "deploy:gh-pages": "ng deploy --no-silent",
     "deploy": "npm run build:gh-pages && ng deploy --no-silent"

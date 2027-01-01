@@ -9,6 +9,7 @@ y las canta en voz alta en español usando la **HTML5 Web Speech API**
 ```bash
 npm install     # solo la primera vez
 npm start       # levanta el servidor de desarrollo
+npm test        # corre las pruebas
 ```
 
 Después abre <http://localhost:4200> en el navegador.
@@ -16,6 +17,15 @@ Para generar la versión de producción: `npm run build` (queda en `dist/`).
 
 > La voz funciona mejor en Chrome y Edge. Si el navegador no tiene síntesis de voz,
 > la aplicación sigue mostrando las cartas en pantalla y avisa con un mensaje.
+
+## Instalarla y usarla sin internet
+
+La versión publicada se puede instalar en el celular o la computadora desde el menú
+del navegador (*Instalar aplicación* o *Agregar a pantalla de inicio*). Después de la
+primera visita funciona sin internet. Sin conexión solo suenan las voces en español
+instaladas en el dispositivo; si no hay ninguna, las cartas avanzan en silencio.
+
+Cuando se publica una versión nueva, aparece la segunda vez que se abre la app.
 
 ## Despliegue en GitHub Pages
 
@@ -34,45 +44,54 @@ El `baseHref` es relativo (`./` en `angular.json`), así la app funciona tanto e
 
 ## Cómo se juega
 
-1. **Barajar nueva ronda**: mezcla las 54 cartas en un orden aleatorio (algoritmo Fisher-Yates).
-2. **Comenzar a cantar**: muestra y lee en voz alta cada carta, una por una,
-   con la pausa que configures. **Pausar** detiene el canto sin perder el avance.
+1. **Comenzar a cantar**: muestra y lee en voz alta cada carta, una por una, con la
+   pausa que configures. La baraja ya viene mezclada (algoritmo Fisher-Yates).
+2. **Pausar** detiene el canto sin perder el avance y **Continuar** lo retoma.
 3. **Siguiente carta**: avanza una carta a mano (útil para llevar el ritmo tú mismo).
-4. **Detener**: regresa la ronda al inicio, en silencio.
+4. **Repetir carta**: vuelve a cantar la carta que está en pantalla.
+5. **Barajar nueva ronda**: mezcla otra vez las 54 cartas. Si hay una ronda a medias,
+   pide confirmación antes de borrarla.
 
-Ajustes en pantalla:
+En pantalla se ajusta la *pausa entre cartas*: los segundos de silencio entre una y otra.
 
-- *Pausa entre cartas*: segundos de silencio entre carta y carta.
-
-Debajo de los controles queda el historial con las cartas que ya se cantaron.
+Debajo de los controles quedan las cartas que ya se cantaron, empezando por la más
+reciente. La ronda y la pausa se guardan en el navegador: si se recarga la página, se
+puede continuar donde iba. Mientras se canta, la pantalla no se apaga (si el navegador
+lo permite).
 
 ## Dónde está cada cosa
 
 ```
-barajas/                              Las 54 imágenes (1.ElGallo.jpg … 54.LaRana.jpg)
+barajas/                              Las 54 imágenes originales (1.ElGallo.jpg … 54.LaRana.jpg)
+public/barajas/                       Las imágenes que usa la app (WebP), generadas de las originales
+herramientas/                         Genera las imágenes WebP y los iconos (npm run imagenes)
 src/assets/cartas.json                ★ Los textos: número, nombre e imagen de cada carta
 src/app/modelos/carta.ts              La interfaz Carta (qué campos tiene una carta)
 src/app/servicios/baraja.service.ts   Carga el JSON y baraja (Fisher-Yates)
 src/app/servicios/voz.service.ts      Envoltorio de la Web Speech API (voz en español)
+src/app/servicios/memoria.service.ts  Guarda la ronda y la pausa en el navegador
+src/app/servicios/pantalla.service.ts Evita que se apague la pantalla mientras se canta
 src/app/componentes/carta/            Dibuja una carta (grande o en miniatura)
 src/app/app.component.*               La partida: orden, avance, botones y ajustes
-src/styles.css                        Colores globales (variables CSS en :root)
+src/styles.css                        Tailwind y la animación de las cartas
+ngsw-config.json                      Qué archivos se guardan para usar la app sin internet
 ```
 
 ## Cómo modificarla
 
 - **Cambiar nombres o el orden de los textos**: edita `src/assets/cartas.json`.
   No hay que tocar ningún `.ts`: la aplicación lee el JSON al arrancar.
-- **Agregar o reemplazar imágenes**: deja el archivo en `barajas/` y apunta el campo
-  `imagen` del JSON a ese nombre de archivo.
-- **Cambiar colores**: edita las variables de `:root` en `src/styles.css`.
-- **Cambiar el idioma o la voz**: constante `mensaje.lang` y método `elegirVoz()`
+- **Agregar o reemplazar imágenes**: deja el original en `barajas/`, corre
+  `npm run imagenes` y apunta el campo `imagen` del JSON al archivo `.webp` generado
+  (mismo nombre, otra extensión).
+- **Cambiar colores**: edita las clases de Tailwind en los archivos `.html`.
+- **Cambiar el idioma o la voz**: constantes y método `elegirVoz()`
   en `voz.service.ts` (por defecto `es-MX`, con respaldo a cualquier voz `es-*`).
 
 ## Notas técnicas
 
-- Angular 22 con componentes *standalone* y *signals* (`input()`), sin módulos NgModules.
-- Las imágenes de `barajas/` y el JSON de `src/assets/` se publican como *assets*
+- Angular 22 con componentes *standalone* y *signals*, sin módulos NgModules.
+- El contenido de `public/` y el JSON de `src/assets/` se publican como *assets*
   según el mapeo del archivo `angular.json` (se sirven en `/barajas/` y `/assets/`).
 - `VozService` cancela la lectura anterior antes de hablar, para que dos cartas
   nunca se encimen, y avisa al componente cuando termina (`onend`) para programar
