@@ -23,18 +23,22 @@ App Angular 22 de una sola página (sin NgModules, componentes standalone, `boot
 **Flujo de una partida** (todo vive en `AppComponent`, una máquina de estados pequeña con signals: `orden`, `indice`, `cantando`, `rondaTerminada`):
 
 1. `ngOnInit` carga `assets/cartas.json` vía `BarajaService` (HttpClient). Después `recuperarRonda()` retoma en pausa la ronda guardada o, si no hay, llama a `nuevaRonda()`.
-2. `nuevaRonda()` baraja una copia con Fisher-Yates (`BarajaService.barajar`) y deja `indice` en -1. `pedirNuevaRonda()` antes pide confirmación si hay una ronda en curso.
-3. `comenzar()` llama a `avanzarYCantar()`, que mueve `indice`, guarda la ronda y llama a `cantarActual()`. Este pide a `VozService.hablar(carta.nombre, alTerminar)`.
+2. `nuevaRonda()` baraja una copia con Fisher-Yates (`BarajaService.barajar`) y deja `indice` en -1. El menú pide confirmación antes de llamarla si hay una ronda en curso.
+3. La carta grande es el botón principal: `tocarCarta()` alterna entre `comenzar()` y `pausar()`. `comenzar()` llama a `avanzarYCantar()`, que mueve `indice`, guarda la ronda y llama a `cantarActual()`. Este pide a `VozService.hablar(carta.nombre, alTerminar)`.
 4. Al terminar la voz, `alTerminar` llama a `programarSiguiente()`, que arma un `setTimeout` de `pausaSegundos` y después `avanzarYCantar()`.
 5. Al llegar al final del orden, `terminarRonda()` cambia a `rondaTerminada` y canta el cierre.
 
-`pausar()` cancela el temporizador y la voz sin mover `indice`.
+`pausar()` cancela el temporizador y la voz sin mover `indice`; al reanudar se vuelve a cantar la carta actual. Con la ronda terminada la carta queda deshabilitada, para que un toque no borre el historial que sirve para verificar al ganador.
+
+**Menú y diálogos.** Usan lo que ya trae el navegador: el atributo `popover` para el menú y `<dialog>` con `showModal()` para Configuración y la confirmación. Cerrar al tocar fuera o con Escape no necesita código.
 
 **Voz.** `VozService.hablar` cancela la lectura anterior, y una lectura cancelada nunca debe ejecutar su `alTerminar`: el navegador dispara `onerror` también al cancelar, y si se atendiera se saltarían cartas. Por eso cada aviso se compara con `lecturaActual`. Si el navegador no avisa que terminó, un límite de 10 s da la lectura por terminada.
 
 **Otros servicios.** `MemoriaService` guarda la ronda y la pausa en `localStorage` y descarta una ronda que no corresponda a la baraja actual. `PantallaService` mantiene la pantalla encendida (Wake Lock) mientras se canta.
 
-**Sin internet (PWA).** `ngsw-config.json` guarda la app y todas las imágenes en la primera visita. El service worker solo se activa en producción. Una versión nueva aparece en la segunda carga.
+**Modo nocturno.** La variante `dark:` depende de la clase `oscuro` en `<html>`, no del sistema. Un script en `index.html` la pone antes de dibujar (elección guardada o, si no hay, la del dispositivo) y `TemaService` la alterna. Ambos comparten la clave `loteria.modoNocturno`. Todo color nuevo en una plantilla necesita su par `dark:`.
+
+**Sin internet (PWA).** `ngsw-config.json` guarda la app y todas las imágenes; la descarga empieza cuando la página queda quieta y no sirve sin conexión hasta completarse. El service worker solo se activa en producción. En `localhost` Angular retiene las peticiones hasta terminar esa descarga, así que al probar allí el build de producción las cartas tardan en aparecer; en el sitio publicado no pasa. `AppComponent` precarga solo las cartas que siguen. Una versión nueva aparece en la segunda carga.
 
 **Datos y assets.** La fuente de verdad de las cartas es `src/assets/cartas.json` (`numero`, `nombre`, `imagen`), con la interfaz en `src/app/modelos/carta.ts`. Las imágenes originales viven en `barajas/` y no se publican; la app usa las versiones WebP de `public/barajas/` y `public/barajas/miniaturas/`, generadas con `npm run imagenes`. El campo `imagen` del JSON lleva el nombre del `.webp`. Cambiar textos o imágenes no requiere tocar TypeScript, pero el README, `index.html` y `manifest.webmanifest` dicen "54 cartas" de forma fija.
 
@@ -44,7 +48,7 @@ App Angular 22 de una sola página (sin NgModules, componentes standalone, `boot
 - `.github/workflows/deploy.yml` se dispara con cada push a `master`: `npm ci`, `build:gh-pages`, copia `index.html` a `404.html` (GitHub Pages no sirve rutas profundas) y publica con `actions/deploy-pages`. Requiere *Settings > Pages > Source = GitHub Actions*.
 - El target `deploy` de `angular.json` (`angular-cli-ghpages`) usa `baseHref: "/BarajeadorDeLoteria/"` y publica en la rama `gh-pages`. Requiere *Settings > Pages > Source = rama gh-pages*. Los dos modos son alternativos: elige uno.
 
-**Estilos.** Tailwind v4 vía `@tailwindcss/postcss` (`.postcssrc.json`). Los colores son clases de Tailwind en las plantillas; `src/styles.css` solo tiene la animación de las cartas. El presupuesto de estilos por componente es 8 kB (advertencia) y 16 kB (error) en producción.
+**Estilos.** Tailwind v4 vía `@tailwindcss/postcss` (`.postcssrc.json`). Los colores son clases de Tailwind en las plantillas; `src/styles.css` tiene el color de fondo, la animación de las cartas y las variantes propias `bajita:` (poca altura) y `dark:`. El presupuesto de estilos por componente es 8 kB (advertencia) y 16 kB (error) en producción.
 
 **Idioma.** La UI, los comentarios y los nombres de clases, métodos y propiedades están en español (`cantar`, `barajar`, `pausaSegundos`). Mantén ese criterio al añadir código. La voz usa `es-MX` como preferencia y cae a cualquier `es-*` disponible.
 

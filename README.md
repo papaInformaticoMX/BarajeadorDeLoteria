@@ -21,8 +21,9 @@ Para generar la versión de producción: `npm run build` (queda en `dist/`).
 ## Instalarla y usarla sin internet
 
 La versión publicada se puede instalar en el celular o la computadora desde el menú
-del navegador (*Instalar aplicación* o *Agregar a pantalla de inicio*). Después de la
-primera visita funciona sin internet. Sin conexión solo suenan las voces en español
+del navegador (*Instalar aplicación* o *Agregar a pantalla de inicio*). Para que funcione
+sin internet, déjala abierta cerca de un minuto la primera vez: en ese tiempo descarga
+todas las cartas. Sin conexión solo suenan las voces en español
 instaladas en el dispositivo; si no hay ninguna, las cartas avanzan en silencio.
 
 Cuando se publica una versión nueva, aparece la segunda vez que se abre la app.
@@ -44,17 +45,22 @@ El `baseHref` es relativo (`./` en `angular.json`), así la app funciona tanto e
 
 ## Cómo se juega
 
-1. **Comenzar a cantar**: muestra y lee en voz alta cada carta, una por una, con la
-   pausa que configures. La baraja ya viene mezclada (algoritmo Fisher-Yates).
-2. **Pausar** detiene el canto sin perder el avance y **Continuar** lo retoma.
+1. **Toca la carta** para comenzar: muestra y lee en voz alta cada carta, una por una.
+   La baraja ya viene mezclada (algoritmo Fisher-Yates).
+2. **Toca la carta otra vez** para pausar, y una vez más para continuar. Al continuar
+   se repite la carta que está en pantalla.
 3. **Siguiente carta**: avanza una carta a mano (útil para llevar el ritmo tú mismo).
-4. **Repetir carta**: vuelve a cantar la carta que está en pantalla.
-5. **Barajar nueva ronda**: mezcla otra vez las 54 cartas. Si hay una ronda a medias,
-   pide confirmación antes de borrarla.
 
-En pantalla se ajusta la *pausa entre cartas*: los segundos de silencio entre una y otra.
+En el menú ☰, arriba a la izquierda:
 
-Debajo de los controles quedan las cartas que ya se cantaron, empezando por la más
+- **Nueva ronda**: mezcla otra vez las 54 cartas. Si hay una ronda a medias, pide
+  confirmación antes de borrarla.
+- **Configuración**: ajusta la pausa, es decir, los segundos de silencio entre una
+  carta y otra.
+- **Modo nocturno**: cambia a colores oscuros. Mientras no lo elijas, la app usa el
+  modo que tenga el dispositivo.
+
+Debajo quedan las cartas que ya se cantaron, empezando por la más
 reciente. La ronda y la pausa se guardan en el navegador: si se recarga la página, se
 puede continuar donde iba. Mientras se canta, la pantalla no se apaga (si el navegador
 lo permite).
@@ -70,6 +76,7 @@ src/app/modelos/carta.ts              La interfaz Carta (qué campos tiene una c
 src/app/servicios/baraja.service.ts   Carga el JSON y baraja (Fisher-Yates)
 src/app/servicios/voz.service.ts      Envoltorio de la Web Speech API (voz en español)
 src/app/servicios/memoria.service.ts  Guarda la ronda y la pausa en el navegador
+src/app/servicios/tema.service.ts     Cambia entre el modo claro y el nocturno
 src/app/servicios/pantalla.service.ts Evita que se apague la pantalla mientras se canta
 src/app/componentes/carta/            Dibuja una carta (grande o en miniatura)
 src/app/app.component.*               La partida: orden, avance, botones y ajustes

@@ -1,13 +1,15 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 
 import { CartaComponent } from './componentes/carta/carta.component';
 import { Carta } from './modelos/carta';
 import { BarajaService } from './servicios/baraja.service';
 import { MemoriaService } from './servicios/memoria.service';
 import { PantallaService } from './servicios/pantalla.service';
+import { TemaService } from './servicios/tema.service';
 import { VozService } from './servicios/voz.service';
 
-const PAUSA_MAXIMA = 10;
+/** Cuántas de las cartas que siguen se descargan por adelantado. */
+const CARTAS_POR_ADELANTADO = 3;
 
 /**
  * Componente raíz: dirige la partida.
@@ -27,6 +29,9 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly memoria = inject(MemoriaService);
   private readonly pantalla = inject(PantallaService);
 
+  /** Expuesto en la plantilla para el interruptor del modo nocturno. */
+  readonly tema = inject(TemaService);
+
   /** Expuesto en la plantilla para avisar si el navegador no tiene voz. */
   readonly voz = inject(VozService);
 
@@ -44,9 +49,6 @@ export class AppComponent implements OnInit, OnDestroy {
 
   /** true cuando ya se cantaron todas las cartas. */
   readonly rondaTerminada = signal(false);
-
-  /** true mientras se pregunta si de verdad se quiere borrar la ronda. */
-  readonly confirmando = signal(false);
 
   /** Mensaje visible si falla la carga del JSON. */
   readonly errorCarga = signal('');
@@ -72,11 +74,21 @@ export class AppComponent implements OnInit, OnDestroy {
   /** true si ya se cantó alguna carta y todavía quedan por cantar. */
   readonly rondaEnCurso = computed(() => this.indice() >= 0 && !this.rondaTerminada());
 
+  constructor() {
+    // Descarga las imágenes que siguen para que no aparezcan en blanco. Solo
+    // unas cuantas: pedir las 54 a la vez retrasa la que está en pantalla.
+    effect(() => {
+      const siguiente = this.indice() + 1;
+      for (const carta of this.orden().slice(siguiente, siguiente + CARTAS_POR_ADELANTADO)) {
+        new Image().src = `barajas/${carta.imagen}`;
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.baraja.cargarCartas().subscribe({
       next: (cartas) => {
         this.cartasBase = cartas;
-        this.precargarImagenes(cartas);
         this.recuperarRonda();
       },
       error: () => this.errorCarga.set('No se pudo leer el archivo assets/cartas.json.'),
@@ -87,13 +99,22 @@ export class AppComponent implements OnInit, OnDestroy {
     this.pausar();
   }
 
-  // ---- Acciones de los botones ----
+  // ---- Acciones de la carta y los botones ----
 
-  /** Arranca (o reanuda) el canto automático de cartas. */
-  comenzar(): void {
-    if (this.rondaTerminada()) {
-      this.nuevaRonda();
+  /** La carta es el botón principal: comienza, pausa o continúa el canto. */
+  tocarCarta(): void {
+    if (this.cantando()) {
+      this.pausar();
+    } else {
+      this.comenzar();
     }
+  }
+
+  /**
+   * Arranca el canto automático de cartas. Si estaba en pausa, lo reanuda
+   * cantando otra vez la carta que está en pantalla.
+   */
+  private comenzar(): void {
     this.cantando.set(true);
     this.pantalla.mantenerEncendida();
     if (this.rondaEnCurso()) {
@@ -104,7 +125,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   /** Detiene el canto automático y silencia la voz, sin perder el avance. */
-  pausar(): void {
+  private pausar(): void {
     this.cantando.set(false);
     clearTimeout(this.temporizador);
     this.voz.callar();
@@ -117,27 +138,26 @@ export class AppComponent implements OnInit, OnDestroy {
     this.avanzarYCantar();
   }
 
-  /** Prepara una ronda nueva; si hay una a medias, antes pide confirmación. */
-  pedirNuevaRonda(): void {
-    if (this.rondaEnCurso()) {
-      this.confirmando.set(true);
-    } else {
-      this.nuevaRonda();
-    }
-  }
-
   /** Baraja de nuevo y deja la ronda lista para comenzar, en silencio. */
   nuevaRonda(): void {
     this.pausar();
-    this.confirmando.set(false);
     this.orden.set(this.baraja.barajar(this.cartasBase));
     this.indice.set(-1);
     this.rondaTerminada.set(false);
     this.memoria.olvidarRonda();
   }
 
+  // ---- Ajustes desde la plantilla ----
+
+  cambiarPausa(evento: Event): void {
+    this.pausaSegundos.set(Number((evento.target as HTMLInputElement).value));
+    this.memoria.guardarPausa(this.pausaSegundos());
+  }
+
+  // ---- Mecánica interna del canto ----
+
   /** Canta la carta que está mostrando la pantalla. */
-  cantarActual(): void {
+  private cantarActual(): void {
     const carta = this.cartaActual();
     if (!carta) {
       return;
@@ -145,20 +165,6 @@ export class AppComponent implements OnInit, OnDestroy {
     clearTimeout(this.temporizador);
     this.voz.hablar(carta.nombre, () => this.programarSiguiente());
   }
-
-  // ---- Ajustes desde la plantilla ----
-
-  cambiarPausa(evento: Event): void {
-    const campo = evento.target as HTMLInputElement;
-    if (campo.value !== '') {
-      this.pausaSegundos.set(Math.min(PAUSA_MAXIMA, Math.max(0, Number(campo.value))));
-      this.memoria.guardarPausa(this.pausaSegundos());
-    }
-    // El campo muestra siempre el valor que de verdad se usa.
-    campo.value = String(this.pausaSegundos());
-  }
-
-  // ---- Mecánica interna del canto ----
 
   /** Pasa a la siguiente carta del orden y la canta. */
   private avanzarYCantar(): void {
@@ -181,7 +187,6 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private terminarRonda(): void {
     this.pausar();
-    this.confirmando.set(false);
     this.rondaTerminada.set(true);
     this.guardarRonda();
     this.voz.hablar(`Se cantaron las ${this.orden().length} cartas. ¡Fin de la ronda!`);
@@ -205,16 +210,5 @@ export class AppComponent implements OnInit, OnDestroy {
     this.orden.set(ronda.orden);
     this.indice.set(ronda.indice);
     this.rondaTerminada.set(ronda.terminada);
-  }
-
-  /**
-   * Descarga las imágenes de todas las cartas de antemano, para que al
-   * cambiar de carta la imagen ya esté en caché y no aparezca en blanco.
-   */
-  private precargarImagenes(cartas: Carta[]): void {
-    for (const carta of cartas) {
-      const imagen = new Image();
-      imagen.src = `barajas/${carta.imagen}`;
-    }
   }
 }

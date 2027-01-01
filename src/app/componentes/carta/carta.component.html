@@ -1,23 +1,19 @@
-@let clasesImagen = miniatura()
-  ? 'block aspect-[414/741] w-[74px] object-contain rounded-lg border-2 border-neutral-900 shadow-sm'
-  : 'block aspect-[414/741] w-52 max-w-[70vw] object-contain rounded-xl border-4 border-neutral-900 shadow-lg sm:w-60 md:w-64';
-@let clasesFigcaption = miniatura()
-  ? 'flex flex-col items-center text-center font-semibold'
-  : 'flex items-baseline gap-2 font-bold';
-@let clasesNumero = miniatura() ? 'text-xs text-neutral-500' : 'text-base text-neutral-500';
-@let clasesNombre = miniatura()
-  ? 'text-[0.7rem] uppercase tracking-wide'
-  : 'text-xl uppercase tracking-wide sm:text-2xl';
+@let descripcion = 'Carta número ' + carta().numero + ': ' + carta().nombre;
 
-<figure class="m-0 flex flex-col items-center" [class.gap-2]="!miniatura()">
-  <img
-    [src]="rutaImagen()"
-    [alt]="'Carta número ' + carta().numero + ': ' + carta().nombre"
-    [attr.loading]="miniatura() ? 'lazy' : null"
-    [class]="clasesImagen"
-  >
-  <figcaption [class]="clasesFigcaption">
-    <span [class]="clasesNumero">{{ carta().numero }}</span>
-    <span [class]="clasesNombre">{{ carta().nombre }}</span>
-  </figcaption>
-</figure>
+@if (miniatura()) {
+  <figure class="m-0 flex flex-col items-center text-center font-semibold">
+    <img
+      [src]="rutaImagen()"
+      [alt]="descripcion"
+      loading="lazy"
+      class="block aspect-[414/741] w-[74px] rounded-lg border-2 border-neutral-900 object-contain shadow-sm dark:border-neutral-300"
+    >
+    <figcaption class="flex flex-col">
+      <span class="text-xs text-neutral-500 dark:text-neutral-400">{{ carta().numero }}</span>
+      <span class="text-[0.7rem] tracking-wide uppercase">{{ carta().nombre }}</span>
+    </figcaption>
+  </figure>
+} @else {
+  <!-- Sin texto debajo: el número y el nombre ya vienen impresos en la imagen. -->
+  <img [src]="rutaImagen()" [alt]="descripcion" class="block size-full object-contain">
+}

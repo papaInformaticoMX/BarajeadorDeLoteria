@@ -4,6 +4,8 @@ import { Carta } from '../modelos/carta';
 
 const CLAVE_RONDA = 'loteria.ronda';
 const CLAVE_PAUSA = 'loteria.pausaSegundos';
+/** También la lee index.html, antes de que arranque la app. */
+const CLAVE_MODO_NOCTURNO = 'loteria.modoNocturno';
 
 /** Una ronda empezada: el orden de las cartas y hasta dónde se cantó. */
 export interface Ronda {
@@ -65,6 +67,10 @@ export class MemoriaService {
   leerPausa(): number | null {
     const segundos = this.leer(CLAVE_PAUSA);
     return typeof segundos === 'number' ? segundos : null;
+  }
+
+  guardarModoNocturno(nocturno: boolean): void {
+    this.escribir(CLAVE_MODO_NOCTURNO, nocturno);
   }
 
   private escribir(clave: string, valor: unknown): void {

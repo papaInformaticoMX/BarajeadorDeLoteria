@@ -3,8 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { Carta } from '../../modelos/carta';
 
 /**
- * Muestra una carta: su imagen, su número y su nombre.
- * Con [miniatura]="true" se dibuja pequeña, para el historial de cartas cantadas.
+ * Muestra la imagen de una carta, ajustada al espacio disponible.
+ * Con [miniatura]="true" se dibuja pequeña y con su número y nombre debajo,
+ * para el historial de cartas cantadas.
  */
 @Component({
   selector: 'app-carta',

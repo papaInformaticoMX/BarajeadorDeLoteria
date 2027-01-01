@@ -10,6 +10,20 @@
   <link rel="icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="iconos/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    .oscuro { color-scheme: dark; }
+  </style>
+  <script>
+    // Aplica el modo nocturno antes de dibujar la página, para que no haya un
+    // destello blanco. Si el jugador no ha elegido, sigue al dispositivo.
+    // La clave la escribe MemoriaService.
+    (function () {
+      var elegido = null;
+      try { elegido = localStorage.getItem('loteria.modoNocturno'); } catch (e) {}
+      var nocturno = elegido ? elegido === 'true' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.classList.toggle('oscuro', nocturno);
+    })();
+  </script>
 </head>
 <body>
   <app-root>Cargando la lotería…</app-root>

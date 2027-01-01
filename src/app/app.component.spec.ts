@@ -37,12 +37,25 @@ describe('AppComponent', () => {
     fixture.detectChanges();
   }
 
-  function escribirPausa(valor: string): string {
-    const campo: HTMLInputElement = fixture.nativeElement.querySelector('input');
-    campo.value = valor;
-    campo.dispatchEvent(new Event('change'));
+  /** La carta grande es el primer botón de la página. */
+  function carta(): HTMLButtonElement {
+    return fixture.nativeElement.querySelector('main button');
+  }
+
+  function tocarCarta(): void {
+    carta().click();
     fixture.detectChanges();
-    return campo.value;
+  }
+
+  function cambiarPausa(segundos: string): void {
+    const control: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
+    control.value = segundos;
+    control.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function dialogoAbierto(): string | undefined {
+    return fixture.nativeElement.querySelector('dialog[open] h2')?.textContent;
   }
 
   function esperar(ms: number): void {
@@ -54,6 +67,15 @@ describe('AppComponent', () => {
     vi.useFakeTimers();
     localStorage.clear();
     falsa = instalarVozFalsa();
+    // jsdom no implementa showModal() ni <form method="dialog">.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+      const cerrar = (evento: Event) => {
+        evento.preventDefault();
+        this.open = false;
+      };
+      this.querySelector('form')?.addEventListener('submit', cerrar, { once: true });
+    };
     abrir();
   });
 
@@ -62,64 +84,82 @@ describe('AppComponent', () => {
     vi.unstubAllGlobals();
   });
 
-  it('comienza a cantar con un solo clic y avanza sola', () => {
-    presionar('Comenzar a cantar');
-    expect(texto()).toContain('Carta 1 de 54');
+  it('comienza a cantar al tocar la carta y avanza sola', () => {
+    tocarCarta();
+    expect(texto()).toContain('1 de 54');
     esperar(DURACION_MS + 2000);
-    expect(texto()).toContain('Carta 2 de 54');
+    expect(texto()).toContain('2 de 54');
   });
 
   it('"Siguiente carta" avanza solo una carta aunque la pausa sea 0', () => {
-    escribirPausa('0');
-    presionar('Comenzar a cantar');
+    cambiarPausa('0');
+    tocarCarta();
     esperar(300);
     presionar('Siguiente carta');
     esperar(DURACION_MS - 1);
-    expect(texto()).toContain('Carta 2 de 54');
+    expect(texto()).toContain('2 de 54');
     expect(falsa.leidos).toHaveLength(2);
   });
 
   it('canta las 54 cartas sin repetir y vuelve a barajar para la siguiente ronda', () => {
-    escribirPausa('0');
-    presionar('Comenzar a cantar');
+    cambiarPausa('0');
+    tocarCarta();
     esperar(60_000);
     expect(texto()).toContain('¡Ronda terminada!');
     const ronda = falsa.textos.slice(0, 54);
     expect(new Set(ronda).size).toBe(54);
     expect(falsa.textos[54]).toContain('54 cartas');
 
-    presionar('Comenzar a cantar');
+    // Al terminar, tocar la carta no borra la ronda: hay que pedir otra.
+    expect(carta().disabled).toBe(true);
+    presionar('Nueva ronda');
+    tocarCarta();
     esperar(60_000);
     expect(falsa.textos.slice(55, 109)).not.toEqual(ronda);
   });
 
-  it('pausa, continúa y repite la carta actual sin avanzar', () => {
-    presionar('Comenzar a cantar');
-    presionar('Pausar');
+  it('al tocar la carta pausa, y al tocarla otra vez la repite y continúa', () => {
+    tocarCarta();
+    expect(carta().textContent).toContain('Pausar');
+    esperar(300);
+    tocarCarta();
+    expect(carta().textContent).toContain('Continuar');
     esperar(60_000);
-    presionar('Repetir carta');
-    esperar(60_000);
-    expect(texto()).toContain('Carta 1 de 54');
+    expect(texto()).toContain('1 de 54');
+    expect(falsa.leidos).toHaveLength(1);
+
+    tocarCarta();
     expect(falsa.textos[1]).toBe(falsa.textos[0]);
-    presionar('Continuar');
     esperar(DURACION_MS + 2000);
-    expect(texto()).toContain('Carta 2 de 54');
+    expect(texto()).toContain('2 de 54');
   });
 
   it('pide confirmación antes de borrar una ronda a medias', () => {
     presionar('Siguiente carta');
-    presionar('Barajar nueva ronda');
-    expect(texto()).toContain('Carta 1 de 54');
+    presionar('Nueva ronda');
+    expect(dialogoAbierto()).toBe('¿Barajar una nueva ronda?');
     presionar('Cancelar');
-    expect(texto()).toContain('Carta 1 de 54');
-    presionar('Barajar nueva ronda');
+    expect(dialogoAbierto()).toBeUndefined();
+    expect(texto()).toContain('1 de 54');
+    presionar('Nueva ronda');
     presionar('Sí, barajar');
-    expect(texto()).toContain('Baraja lista');
+    expect(dialogoAbierto()).toBeUndefined();
+    expect(texto()).toContain('Toca la carta para comenzar');
   });
 
-  it('ya no tiene el botón "Detener"', () => {
-    presionar('Comenzar a cantar');
-    expect(boton('Detener')).toBeUndefined();
+  it('la pausa se cambia en Configuración y se aplica al canto', () => {
+    presionar('Configuración');
+    expect(dialogoAbierto()).toBe('Configuración');
+    cambiarPausa('5');
+    expect(texto()).toContain('5 s');
+    presionar('Listo');
+    expect(dialogoAbierto()).toBeUndefined();
+
+    tocarCarta();
+    esperar(DURACION_MS + 4999);
+    expect(texto()).toContain('1 de 54');
+    esperar(1);
+    expect(texto()).toContain('2 de 54');
   });
 
   it('muestra primero la carta cantada más reciente', () => {
@@ -131,27 +171,31 @@ describe('AppComponent', () => {
   });
 
   it('recupera la ronda y la pausa al recargar la página', () => {
-    escribirPausa('3.5');
+    cambiarPausa('3.5');
     presionar('Siguiente carta');
     presionar('Siguiente carta');
     abrir();
-    expect(texto()).toContain('Carta 2 de 54');
+    expect(texto()).toContain('2 de 54');
     expect(fixture.nativeElement.querySelector('input').value).toBe('3.5');
-    presionar('Repetir carta');
+    expect(carta().textContent).toContain('Continuar');
+    tocarCarta();
     expect(falsa.textos.at(-1)).toBe(falsa.textos[1]);
-    expect(boton('Continuar')).toBeDefined();
   });
 
   it('ignora una ronda guardada que no corresponde a la baraja', () => {
     localStorage.setItem('loteria.ronda', '{"orden":[1,2,3],"indice":1}');
     abrir();
-    expect(texto()).toContain('Baraja lista');
+    expect(texto()).toContain('Toca la carta para comenzar');
   });
 
-  it('limita la pausa a entre 0 y 10 segundos y muestra el valor real', () => {
-    expect(escribirPausa('50')).toBe('10');
-    expect(escribirPausa('100')).toBe('10');
-    expect(escribirPausa('')).toBe('10');
-    expect(escribirPausa('-3')).toBe('0');
+  it('el menú enciende y apaga el modo nocturno, y lo recuerda', () => {
+    const raiz = document.documentElement.classList;
+    presionar('Modo nocturno');
+    expect(raiz.contains('oscuro')).toBe(true);
+    expect(boton('Modo nocturno')?.getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem('loteria.modoNocturno')).toBe('true');
+    presionar('Modo nocturno');
+    expect(raiz.contains('oscuro')).toBe(false);
+    expect(localStorage.getItem('loteria.modoNocturno')).toBe('false');
   });
 });

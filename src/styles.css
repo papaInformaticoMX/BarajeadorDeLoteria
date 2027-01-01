@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Pantallas de poca altura, como un celular acostado: clase "bajita:…". */
+@custom-variant bajita (@media (max-height: 30rem));
+
+/* Modo nocturno: clase "dark:…". index.html y TemaService ponen "oscuro" en <html>. */
+@custom-variant dark (&:where(.oscuro, .oscuro *));
+
+body {
+  @apply bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100;
+}
+
 /* Animación de entrada para cada carta nueva (sin color de fondo). */
 @keyframes aparecer-carta {
   from {
