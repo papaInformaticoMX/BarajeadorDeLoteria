@@ -14,9 +14,6 @@ export class VozService {
 
   private voces: SpeechSynthesisVoice[] = [];
 
-  /** Velocidad de lectura: 1 = velocidad normal, 0.6 = lento, 1.4 = rápido. */
-  velocidad = 1;
-
   constructor() {
     if (this.sintesis) {
       // Algunos navegadores cargan las voces de forma asíncrona.
@@ -59,7 +56,6 @@ export class VozService {
 
     const mensaje = new SpeechSynthesisUtterance(texto);
     mensaje.lang = 'es-MX';
-    mensaje.rate = this.velocidad;
     const voz = this.elegirVoz();
     if (voz) {
       mensaje.voice = voz;

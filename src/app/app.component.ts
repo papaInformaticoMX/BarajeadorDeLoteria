@@ -1,6 +1,4 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 
 import { CartaComponent } from './componentes/carta/carta.component';
 import { Carta } from './modelos/carta';
@@ -15,7 +13,7 @@ import { VozService } from './servicios/voz.service';
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
-  imports: [CartaComponent, FormsModule, DecimalPipe],
+  imports: [CartaComponent],
 })
 export class AppComponent implements OnInit, OnDestroy {
   private readonly baraja = inject(BarajaService);
@@ -48,10 +46,6 @@ export class AppComponent implements OnInit, OnDestroy {
   errorCarga = '';
 
   // ---- Ajustes que el jugador puede mover en pantalla ----
-  /** Si se anuncia "Número 14: La Muerte" o solamente "La Muerte". */
-  decirNumero = false;
-  /** Velocidad de la voz (1 = normal). */
-  velocidadVoz = 1;
   /** Segundos de silencio entre carta y carta. */
   pausaSegundos = 2;
 
@@ -140,10 +134,6 @@ export class AppComponent implements OnInit, OnDestroy {
 
   // ---- Ajustes desde la plantilla ----
 
-  cambiarVelocidad(evento: Event): void {
-    this.velocidadVoz = Number((evento.target as HTMLInputElement).value);
-  }
-
   cambiarPausa(evento: Event): void {
     const segundos = Number((evento.target as HTMLInputElement).value);
     this.pausaSegundos = Math.min(10, Math.max(0, segundos));
@@ -168,8 +158,7 @@ export class AppComponent implements OnInit, OnDestroy {
     if (!carta) {
       return;
     }
-    this.voz.velocidad = this.velocidadVoz;
-    this.voz.hablar(this.textoDe(carta), () => this.programarSiguiente());
+    this.voz.hablar(carta.nombre, () => this.programarSiguiente());
   }
 
   /** Agenda la siguiente carta después de la pausa configurada. */
@@ -186,11 +175,6 @@ export class AppComponent implements OnInit, OnDestroy {
     this.rondaTerminada = true;
     this.cambio.detectChanges();
     this.voz.hablar('Se cantaron las 54 cartas. ¡Fin de la ronda!');
-  }
-
-  /** Arma la frase que se dice en voz alta para una carta. */
-  private textoDe(carta: Carta): string {
-    return this.decirNumero ? `Número ${carta.numero}: ${carta.nombre}` : carta.nombre;
   }
 
   /**

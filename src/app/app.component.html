@@ -75,17 +75,6 @@
     </div>
 
     <div class="flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm">
-      <label class="flex items-center gap-2">
-        <input type="checkbox" [(ngModel)]="decirNumero" class="h-4 w-4">
-        Decir el número antes del nombre
-      </label>
-
-      <label class="flex flex-wrap items-center gap-2">
-        Velocidad de voz: {{ velocidadVoz | number:'1.1-1' }}×
-        <input type="range" min="0.6" max="1.4" step="0.1"
-               [value]="velocidadVoz" (input)="cambiarVelocidad($event)" class="w-32">
-      </label>
-
       <label class="flex flex-wrap items-center gap-2">
         Pausa entre cartas (segundos)
         <input type="number" min="0" max="10" step="0.5"

@@ -68,7 +68,6 @@ src/styles.css                        Colores globales (variables CSS en :root)
 - **Agregar o reemplazar imágenes**: deja el archivo en `barajas/` y apunta el campo
   `imagen` del JSON a ese nombre de archivo.
 - **Cambiar colores**: edita las variables de `:root` en `src/styles.css`.
-- **Cambiar lo que se dice en voz alta**: método `textoDe()` en `app.component.ts`.
 - **Cambiar el idioma o la voz**: constante `mensaje.lang` y método `elegirVoz()`
   en `voz.service.ts` (por defecto `es-MX`, con respaldo a cualquier voz `es-*`).
 
