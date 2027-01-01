@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import { Carta } from '../../modelos/carta';
 
 /**
- * Muestra una carta: su imagen (carpeta barajas/), su número y su nombre.
+ * Muestra una carta: su imagen, su número y su nombre.
  * Con [miniatura]="true" se dibuja pequeña, para el historial de cartas cantadas.
  */
 @Component({
@@ -19,10 +19,10 @@ export class CartaComponent {
   miniatura = input(false);
 
   /**
-   * Las imágenes viven en la carpeta barajas/ (mapeada en angular.json).
+   * Las imágenes viven en public/barajas/, y su versión pequeña en miniaturas/.
    * Ruta sin "/" inicial para que respete el <base href> de GitHub Pages.
    */
-  get rutaImagen(): string {
-    return `barajas/${this.carta().imagen}`;
-  }
+  readonly rutaImagen = computed(
+    () => `barajas/${this.miniatura() ? 'miniaturas/' : ''}${this.carta().imagen}`,
+  );
 }

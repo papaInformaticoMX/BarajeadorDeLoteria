@@ -2,7 +2,7 @@
   ? 'block aspect-[414/741] w-[74px] object-contain rounded-lg border-2 border-neutral-900 shadow-sm'
   : 'block aspect-[414/741] w-52 max-w-[70vw] object-contain rounded-xl border-4 border-neutral-900 shadow-lg sm:w-60 md:w-64';
 @let clasesFigcaption = miniatura()
-  ? 'text-center font-semibold'
+  ? 'flex flex-col items-center text-center font-semibold'
   : 'flex items-baseline gap-2 font-bold';
 @let clasesNumero = miniatura() ? 'text-xs text-neutral-500' : 'text-base text-neutral-500';
 @let clasesNombre = miniatura()
@@ -11,9 +11,9 @@
 
 <figure class="m-0 flex flex-col items-center" [class.gap-2]="!miniatura()">
   <img
-    [src]="rutaImagen"
+    [src]="rutaImagen()"
     [alt]="'Carta número ' + carta().numero + ': ' + carta().nombre"
-    loading="lazy"
+    [attr.loading]="miniatura() ? 'lazy' : null"
     [class]="clasesImagen"
   >
   <figcaption [class]="clasesFigcaption">

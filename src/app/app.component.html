@@ -2,9 +2,9 @@
   <h1 class="text-2xl font-bold tracking-wide sm:text-3xl md:text-4xl">🎴 Lotería Mexicana</h1> 
 </header>
 
-@if (errorCarga) {
+@if (errorCarga(); as mensaje) {
   <p class="mx-auto my-3 max-w-3xl rounded-lg border border-red-300 px-4 py-2 text-center text-red-600">
-    {{ errorCarga }}
+    {{ mensaje }}
   </p>
 }
 @if (!voz.soportada) {
@@ -16,7 +16,7 @@
 <main class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6">
   <!-- Carta que se está cantando en este momento -->
   <section class="flex min-h-80 flex-col items-center justify-center gap-4" aria-live="polite">
-    @if (cartaActual; as carta) {
+    @if (cartaActual(); as carta) {
       <!-- La clave del @for cambia con cada carta, así el navegador
            recrea el elemento y la animación de entrada vuelve a correr. -->
       @for (c of [carta]; track c.numero) {
@@ -24,25 +24,21 @@
           <app-carta [carta]="c" />
         </div>
       }
-      <p class="text-sm text-neutral-600">Carta {{ indice + 1 }} de {{ orden.length }}</p>
+      <p class="text-sm text-neutral-600">Carta {{ indice() + 1 }} de {{ orden().length }}</p>
       <div
         class="h-2.5 w-full max-w-md overflow-hidden rounded-full bg-neutral-200"
         role="progressbar"
-        [attr.aria-valuenow]="indice + 1"
-        [attr.aria-valuemax]="orden.length"
+        [attr.aria-valuenow]="indice() + 1"
+        [attr.aria-valuemax]="orden().length"
       >
-        <div class="h-full bg-neutral-900 transition-[width] duration-500 ease-out" [style.width.%]="progreso"></div>
+        <div class="h-full bg-neutral-900 transition-[width] duration-500 ease-out" [style.width.%]="progreso()"></div>
       </div>
-    } @else if (orden.length) {
+    } @else if (orden().length) {
       <p class="text-center text-base text-neutral-700 sm:text-lg">
         Baraja lista. Presiona <strong>Comenzar a cantar</strong>.
       </p>
-    } @else {
-      <p class="text-center text-base text-neutral-700 sm:text-lg">
-        Presiona <strong>Barajar nueva ronda</strong> para empezar.
-      </p>
     }
-    @if (rondaTerminada) {
+    @if (rondaTerminada()) {
       <p class="text-xl font-bold sm:text-2xl">🎉 ¡Ronda terminada!</p>
     }
   </section>
@@ -51,49 +47,52 @@
   <section class="flex flex-col gap-4 rounded-xl border border-neutral-200 p-4 sm:p-5">
     @let clasesBoton = 'rounded-full border border-neutral-400 px-5 py-2.5 font-semibold transition hover:bg-neutral-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
     <div class="flex flex-wrap justify-center gap-2">
-      <button type="button" [class]="clasesBoton" (click)="nuevaRonda()">
-        Barajar nueva ronda
-      </button>
-      @if (!cantando) {
-        <button type="button" [class]="clasesBoton" (click)="comenzar()"
-                [disabled]="!orden.length || rondaTerminada">
-          Comenzar a cantar
-        </button>
-      } @else {
+      @if (cantando()) {
         <button type="button" [class]="clasesBoton" (click)="pausar()">Pausar</button>
+      } @else {
+        <button type="button" [class]="clasesBoton" (click)="comenzar()" [disabled]="!orden().length">
+          {{ rondaEnCurso() ? 'Continuar' : 'Comenzar a cantar' }}
+        </button>
       }
       <button type="button" [class]="clasesBoton" (click)="siguienteManual()"
-              [disabled]="!orden.length || rondaTerminada">
+              [disabled]="!orden().length || rondaTerminada()">
         Siguiente carta
       </button>
-      <button type="button" [class]="clasesBoton" (click)="detener()" [disabled]="indice < 0">
-        Detener
+      <button type="button" [class]="clasesBoton" (click)="cantarActual()" [disabled]="!cartaActual()">
+        Repetir carta
+      </button>
+      <button type="button" [class]="clasesBoton" (click)="pedirNuevaRonda()" [disabled]="!cartaActual()">
+        Barajar nueva ronda
       </button>
     </div>
+
+    @if (confirmando()) {
+      <div role="alert" class="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-amber-300 p-3">
+        <p class="text-center">¿Barajar de nuevo? Se perderá la ronda actual.</p>
+        <button type="button" [class]="clasesBoton" (click)="nuevaRonda()">Sí, barajar</button>
+        <button type="button" [class]="clasesBoton" (click)="confirmando.set(false)">Cancelar</button>
+      </div>
+    }
 
     <div class="flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm">
       <label class="flex flex-wrap items-center gap-2">
         Pausa entre cartas (segundos)
         <input type="number" min="0" max="10" step="0.5"
-               [value]="pausaSegundos" (input)="cambiarPausa($event)"
+               [value]="pausaSegundos()" (change)="cambiarPausa($event)"
                class="w-20 rounded-md border border-neutral-300 px-2 py-1">
       </label>
     </div>
   </section>
 
   <!-- Historial de la ronda -->
-  @if (cantadas.length) {
+  @if (cantadas().length) {
     <section>
       <h2 class="mb-2 text-lg font-semibold">Cartas cantadas</h2>
-      <ol class="flex gap-2 overflow-x-auto pb-2">
-        @for (carta of cantadas; track carta.numero) {
-          <li class="shrink-0"><app-carta [carta]="carta" [miniatura]="true" /></li>
+      <ol class="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2 gap-y-4">
+        @for (carta of cantadas(); track carta.numero) {
+          <li><app-carta [carta]="carta" [miniatura]="true" /></li>
         }
       </ol>
     </section>
   }
 </main>
-
-<footer class="px-4 pb-6 text-center text-xs text-neutral-500">
-  Los textos de las cartas viven en <code class="rounded bg-neutral-100 px-1 py-0.5">src/assets/cartas.json</code> y las imágenes en <code class="rounded bg-neutral-100 px-1 py-0.5">barajas/</code>.
-</footer>

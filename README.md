@@ -42,8 +42,6 @@ El `baseHref` es relativo (`./` en `angular.json`), así la app funciona tanto e
 
 Ajustes en pantalla:
 
-- *Decir el número antes del nombre*: canta «Número 14: La Muerte» o solo «La Muerte».
-- *Velocidad de voz*: de 0.6× (lento) a 1.4× (rápido).
 - *Pausa entre cartas*: segundos de silencio entre carta y carta.
 
 Debajo de los controles queda el historial con las cartas que ya se cantaron.

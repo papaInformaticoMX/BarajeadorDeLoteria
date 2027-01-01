@@ -22,7 +22,7 @@ App Angular 22 de una sola página (sin NgModules, componentes standalone, `boot
 
 1. `ngOnInit` carga `assets/cartas.json` vía `BarajaService` (HttpClient).
 2. `nuevaRonda()` baraja una copia con Fisher-Yates (`BarajaService.barajar`).
-3. `cantarActual()` pide a `VozService.hablar(texto, alTerminar)`. El texto sale de `textoDe()` y depende de `decirNumero`.
+3. `cantarActual()` pide a `VozService.hablar(texto, alTerminar)`. El texto es `carta.nombre`.
 4. Al terminar la voz (`onend` u `onerror`), `alTerminar` llama a `programarSiguiente()`, que arma un `setTimeout` de `pausaSegundos` y después `avanzarYCantar()`.
 5. Al llegar al final del orden, `terminarRonda()` cambia a `rondaTerminada` y canta el cierre.
 
