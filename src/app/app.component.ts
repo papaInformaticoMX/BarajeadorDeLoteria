@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -19,6 +19,12 @@ import { VozService } from './servicios/voz.service';
 })
 export class AppComponent implements OnInit, OnDestroy {
   private readonly baraja = inject(BarajaService);
+
+  /**
+   * La app corre sin zone.js, así que los cambios hechos fuera de la
+   * plantilla (temporizadores, fin de la voz) hay que notificarlos a mano.
+   */
+  private readonly cambio = inject(ChangeDetectorRef);
 
   /** Expuesto en la plantilla para avisar si el navegador no tiene voz. */
   readonly voz = inject(VozService);
@@ -54,8 +60,15 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.baraja.cargarCartas().subscribe({
-      next: (cartas) => (this.cartasBase = cartas),
-      error: () => (this.errorCarga = 'No se pudo leer el archivo assets/cartas.json.'),
+      next: (cartas) => {
+        this.cartasBase = cartas;
+        this.precargarImagenes(cartas);
+        this.cambio.detectChanges();
+      },
+      error: () => {
+        this.errorCarga = 'No se pudo leer el archivo assets/cartas.json.';
+        this.cambio.detectChanges();
+      },
     });
   }
 
@@ -145,6 +158,7 @@ export class AppComponent implements OnInit, OnDestroy {
       return;
     }
     this.indice++;
+    this.cambio.detectChanges();
     this.cantarActual();
   }
 
@@ -170,12 +184,24 @@ export class AppComponent implements OnInit, OnDestroy {
   private terminarRonda(): void {
     this.cantando = false;
     this.rondaTerminada = true;
+    this.cambio.detectChanges();
     this.voz.hablar('Se cantaron las 54 cartas. ¡Fin de la ronda!');
   }
 
   /** Arma la frase que se dice en voz alta para una carta. */
   private textoDe(carta: Carta): string {
     return this.decirNumero ? `Número ${carta.numero}: ${carta.nombre}` : carta.nombre;
+  }
+
+  /**
+   * Descarga las imágenes de todas las cartas de antemano, para que al
+   * cambiar de carta la imagen ya esté en caché y no aparezca en blanco.
+   */
+  private precargarImagenes(cartas: Carta[]): void {
+    for (const carta of cartas) {
+      const imagen = new Image();
+      imagen.src = `barajas/${carta.imagen}`;
+    }
   }
 
   private limpiarTemporizador(): void {
