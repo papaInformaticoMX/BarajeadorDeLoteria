@@ -49,12 +49,13 @@ El `baseHref` es relativo (`./` en `angular.json`), así la app funciona tanto e
    La baraja ya viene mezclada (algoritmo Fisher-Yates).
 2. **Toca la carta otra vez** para pausar, y una vez más para continuar. Al continuar
    se repite la carta que está en pantalla.
-3. **Siguiente carta**: avanza una carta a mano (útil para llevar el ritmo tú mismo).
+3. **Toca la carta dos veces seguidas**, o usa el icono de flechas cruzadas que está
+   sobre ella, para barajar de nuevo. Si hay una ronda a medias, queda en pausa y se
+   pide confirmación antes de borrarla.
 
 En el menú ☰, arriba a la izquierda:
 
-- **Nueva ronda**: mezcla otra vez las 54 cartas. Si hay una ronda a medias, pide
-  confirmación antes de borrarla.
+- **Nueva ronda**: también baraja de nuevo.
 - **Configuración**: ajusta la pausa, es decir, los segundos de silencio entre una
   carta y otra.
 - **Modo nocturno**: cambia a colores oscuros. Mientras no lo elijas, la app usa el

@@ -17,7 +17,7 @@
      class="absolute top-14 right-auto bottom-auto left-3 min-w-52 rounded-xl border border-neutral-300 bg-white py-1 shadow-lg dark:border-neutral-600 dark:bg-neutral-800">
   <button type="button" popovertarget="menu" popovertargetaction="hide" [class]="clasesOpcion"
           [disabled]="!cartaActual()"
-          (click)="rondaEnCurso() ? confirmacion.showModal() : nuevaRonda()">
+          (click)="pedirNuevaRonda()">
     Nueva ronda
   </button>
   <button type="button" popovertarget="menu" popovertargetaction="hide" [class]="clasesOpcion"
@@ -85,15 +85,15 @@
   }
 
   <main class="flex flex-col gap-3">
-    <!-- En pantallas de poca altura, el botón pasa a un lado de la carta. -->
-    <div class="flex flex-col items-center gap-3 [--ocupado:10rem] bajita:flex-row bajita:justify-center bajita:gap-6 bajita:[--ocupado:6.5rem]">
-      <!-- La carta es el botón principal: comienza, pausa o continúa el canto.
-           Su ancho sale del alto de la pantalla menos lo que ocupan el encabezado
-           y los controles, para que todo quepa sin desplazarse. -->
+    <!-- El ancho de la carta sale del alto de la pantalla menos lo que ocupa el
+         encabezado, para que se vea completa sin desplazarse. -->
+    <div class="@container relative mx-auto aspect-[414/741] w-[min(100%,26rem,max(8rem,(100dvh-6.5rem)*414/741))]">
+      <!-- La carta es el botón principal: un toque comienza, pausa o continúa el
+           canto; dos toques seguidos barajan de nuevo. -->
       <button
         type="button"
-        class="group relative block aspect-[414/741] w-[min(100%,26rem,max(8rem,(100dvh-var(--ocupado))*414/741))] cursor-pointer touch-manipulation overflow-hidden rounded-2xl border-4 border-neutral-900 shadow-lg dark:border-neutral-300 transition active:scale-[0.98] disabled:cursor-default disabled:active:scale-100"
-        [disabled]="!orden().length || rondaTerminada()"
+        class="group relative block size-full cursor-pointer touch-manipulation overflow-hidden rounded-2xl border-4 border-neutral-900 shadow-lg transition select-none active:scale-[0.98] disabled:cursor-default dark:border-neutral-300"
+        [disabled]="!orden().length"
         (click)="tocarCarta()"
       >
         @if (cartaActual(); as carta) {
@@ -104,12 +104,16 @@
           }
         } @else {
           <!-- Reverso de la carta, antes de comenzar. -->
-          <span class="flex size-full items-end justify-center bg-red-700 px-4 pb-[18%] text-center text-xl font-bold text-white bajita:text-sm">
+          <span class="flex size-full items-end justify-center bg-red-700 px-4 pb-[18%] text-center text-[clamp(0.75rem,6cqw,1.25rem)] font-bold text-white">
             Toca la carta para comenzar
           </span>
         }
 
-        @if (!rondaTerminada()) {
+        @if (rondaTerminada()) {
+          <span class="absolute top-2 right-2 rounded-full bg-black/80 px-3 py-1.5 text-sm font-bold text-white">
+            🎉 ¡Ronda terminada!
+          </span>
+        } @else {
           @let simbolo = cantando() ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z';
 
           <!-- Símbolo grande: fijo en el reverso; con la ronda empezada, solo
@@ -138,14 +142,14 @@
         }
       </button>
 
-      @if (rondaTerminada()) {
-        <div class="flex min-h-10 items-center justify-center gap-2 whitespace-nowrap">
-          <p role="status" class="font-bold">🎉 ¡Ronda terminada!</p>
-          <button type="button" [class]="clasesBoton" (click)="nuevaRonda()">Nueva ronda</button>
-        </div>
-      } @else {
-        <button type="button" [class]="clasesBoton" (click)="siguienteManual()" [disabled]="!orden().length">
-          Siguiente carta
+      <!-- Va un poco arriba de la orilla para no tapar el nombre impreso. -->
+      @if (cartaActual()) {
+        <button type="button" aria-label="Barajar de nuevo" title="Barajar de nuevo" (click)="pedirNuevaRonda()"
+                class="absolute right-3 bottom-[17%] grid size-12 cursor-pointer touch-manipulation place-items-center rounded-full bg-black/50 text-white transition hover:bg-black/80 active:scale-95">
+          <svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+          </svg>
         </button>
       }
     </div>

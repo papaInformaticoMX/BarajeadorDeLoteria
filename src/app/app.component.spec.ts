@@ -6,6 +6,9 @@ import cartas from '../assets/cartas.json';
 import { DURACION_MS, VozFalsa, instalarVozFalsa } from '../pruebas/voz-falsa';
 import { AppComponent } from './app.component';
 
+/** Lo que tarda en salir la segunda carta, con la pausa inicial de 2 s. */
+const SEGUNDA_CARTA_MS = DURACION_MS + 2000;
+
 describe('AppComponent', () => {
   let falsa: VozFalsa;
   let fixture: ComponentFixture<AppComponent>;
@@ -28,7 +31,7 @@ describe('AppComponent', () => {
 
   function boton(nombre: string): HTMLButtonElement | undefined {
     const botones: HTMLButtonElement[] = [...fixture.nativeElement.querySelectorAll('button')];
-    return botones.find((b) => b.textContent?.trim() === nombre);
+    return botones.find((b) => (b.ariaLabel ?? b.textContent?.trim()) === nombre);
   }
 
   function presionar(nombre: string): void {
@@ -45,6 +48,13 @@ describe('AppComponent', () => {
   function tocarCarta(): void {
     carta().click();
     fixture.detectChanges();
+  }
+
+  /** Dos toques rápidos, como un doble clic o doble tap. */
+  function tocarDosVeces(): void {
+    tocarCarta();
+    esperar(150);
+    tocarCarta();
   }
 
   function cambiarPausa(segundos: string): void {
@@ -87,18 +97,21 @@ describe('AppComponent', () => {
   it('comienza a cantar al tocar la carta y avanza sola', () => {
     tocarCarta();
     expect(texto()).toContain('1 de 54');
-    esperar(DURACION_MS + 2000);
+    esperar(SEGUNDA_CARTA_MS);
     expect(texto()).toContain('2 de 54');
   });
 
-  it('"Siguiente carta" avanza solo una carta aunque la pausa sea 0', () => {
+  it('pausar y continuar a media lectura no salta cartas, aunque la pausa sea 0', () => {
     cambiarPausa('0');
     tocarCarta();
-    esperar(300);
-    presionar('Siguiente carta');
+    esperar(400);
+    tocarCarta();
+    esperar(400);
+    tocarCarta();
     esperar(DURACION_MS - 1);
+    expect(texto()).toContain('1 de 54');
+    esperar(10);
     expect(texto()).toContain('2 de 54');
-    expect(falsa.leidos).toHaveLength(2);
   });
 
   it('canta las 54 cartas sin repetir y vuelve a barajar para la siguiente ronda', () => {
@@ -110,9 +123,13 @@ describe('AppComponent', () => {
     expect(new Set(ronda).size).toBe(54);
     expect(falsa.textos[54]).toContain('54 cartas');
 
-    // Al terminar, tocar la carta no borra la ronda: hay que pedir otra.
-    expect(carta().disabled).toBe(true);
-    presionar('Nueva ronda');
+    // Al terminar, un solo toque no borra la ronda; dos sí barajan de nuevo.
+    tocarCarta();
+    esperar(1000);
+    expect(texto()).toContain('54 de 54');
+    tocarDosVeces();
+    expect(texto()).toContain('Toca la carta para comenzar');
+    esperar(1000);
     tocarCarta();
     esperar(60_000);
     expect(falsa.textos.slice(55, 109)).not.toEqual(ronda);
@@ -121,7 +138,7 @@ describe('AppComponent', () => {
   it('al tocar la carta pausa, y al tocarla otra vez la repite y continúa', () => {
     tocarCarta();
     expect(carta().textContent).toContain('Pausar');
-    esperar(300);
+    esperar(400);
     tocarCarta();
     expect(carta().textContent).toContain('Continuar');
     esperar(60_000);
@@ -130,21 +147,37 @@ describe('AppComponent', () => {
 
     tocarCarta();
     expect(falsa.textos[1]).toBe(falsa.textos[0]);
-    esperar(DURACION_MS + 2000);
+    esperar(SEGUNDA_CARTA_MS);
     expect(texto()).toContain('2 de 54');
   });
 
-  it('pide confirmación antes de borrar una ronda a medias', () => {
-    presionar('Siguiente carta');
-    presionar('Nueva ronda');
+  it.each([
+    ['el doble toque', () => tocarDosVeces()],
+    ['el icono de la carta', () => presionar('Barajar de nuevo')],
+    ['el menú', () => presionar('Nueva ronda')],
+  ])('%s baraja de nuevo, con confirmación si hay una ronda a medias', (_, pedir) => {
+    tocarCarta();
+    esperar(500);
+    pedir();
     expect(dialogoAbierto()).toBe('¿Barajar una nueva ronda?');
+    // La ronda espera en pausa mientras se decide.
+    esperar(60_000);
+    expect(texto()).toContain('1 de 54');
     presionar('Cancelar');
     expect(dialogoAbierto()).toBeUndefined();
-    expect(texto()).toContain('1 de 54');
-    presionar('Nueva ronda');
+    expect(carta().textContent).toContain('Continuar');
+
+    pedir();
     presionar('Sí, barajar');
     expect(dialogoAbierto()).toBeUndefined();
     expect(texto()).toContain('Toca la carta para comenzar');
+  });
+
+  it('comenzar con doble clic solo comienza: no pausa ni baraja otra vez', () => {
+    tocarDosVeces();
+    expect(dialogoAbierto()).toBeUndefined();
+    expect(carta().textContent).toContain('Pausar');
+    expect(texto()).toContain('1 de 54');
   });
 
   it('la pausa se cambia en Configuración y se aplica al canto', () => {
@@ -163,17 +196,17 @@ describe('AppComponent', () => {
   });
 
   it('muestra primero la carta cantada más reciente', () => {
-    presionar('Siguiente carta');
-    presionar('Siguiente carta');
+    tocarCarta();
+    esperar(SEGUNDA_CARTA_MS);
     const historial: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('ol li')];
     expect(historial).toHaveLength(2);
     expect(historial[0].textContent).toContain(falsa.textos[1]);
   });
 
   it('recupera la ronda y la pausa al recargar la página', () => {
+    tocarCarta();
+    esperar(SEGUNDA_CARTA_MS);
     cambiarPausa('3.5');
-    presionar('Siguiente carta');
-    presionar('Siguiente carta');
     abrir();
     expect(texto()).toContain('2 de 54');
     expect(fixture.nativeElement.querySelector('input').value).toBe('3.5');

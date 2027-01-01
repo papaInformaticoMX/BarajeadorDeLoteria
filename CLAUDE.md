@@ -23,12 +23,14 @@ App Angular 22 de una sola página (sin NgModules, componentes standalone, `boot
 **Flujo de una partida** (todo vive en `AppComponent`, una máquina de estados pequeña con signals: `orden`, `indice`, `cantando`, `rondaTerminada`):
 
 1. `ngOnInit` carga `assets/cartas.json` vía `BarajaService` (HttpClient). Después `recuperarRonda()` retoma en pausa la ronda guardada o, si no hay, llama a `nuevaRonda()`.
-2. `nuevaRonda()` baraja una copia con Fisher-Yates (`BarajaService.barajar`) y deja `indice` en -1. El menú pide confirmación antes de llamarla si hay una ronda en curso.
+2. `nuevaRonda()` baraja una copia con Fisher-Yates (`BarajaService.barajar`) y deja `indice` en -1. `pedirNuevaRonda()` es la entrada desde el menú, el icono y el doble toque: si hay una ronda en curso, la pausa y pide confirmación.
 3. La carta grande es el botón principal: `tocarCarta()` alterna entre `comenzar()` y `pausar()`. `comenzar()` llama a `avanzarYCantar()`, que mueve `indice`, guarda la ronda y llama a `cantarActual()`. Este pide a `VozService.hablar(carta.nombre, alTerminar)`.
 4. Al terminar la voz, `alTerminar` llama a `programarSiguiente()`, que arma un `setTimeout` de `pausaSegundos` y después `avanzarYCantar()`.
 5. Al llegar al final del orden, `terminarRonda()` cambia a `rondaTerminada` y canta el cierre.
 
-`pausar()` cancela el temporizador y la voz sin mover `indice`; al reanudar se vuelve a cantar la carta actual. Con la ronda terminada la carta queda deshabilitada, para que un toque no borre el historial que sirve para verificar al ganador.
+`pausar()` cancela el temporizador y la voz sin mover `indice`; al reanudar se vuelve a cantar la carta actual. Con la ronda terminada un toque suelto no hace nada, para no borrar el historial que sirve para verificar al ganador.
+
+El doble toque se reconoce en `tocarCarta()` por tiempo (`DOBLE_TOQUE_MS`) y no con el evento `dblclick`, que no es confiable en pantallas táctiles. El primer toque actúa de inmediato, sin esperar al segundo.
 
 **Menú y diálogos.** Usan lo que ya trae el navegador: el atributo `popover` para el menú y `<dialog>` con `showModal()` para Configuración y la confirmación. Cerrar al tocar fuera o con Escape no necesita código.
 
@@ -48,7 +50,7 @@ App Angular 22 de una sola página (sin NgModules, componentes standalone, `boot
 - `.github/workflows/deploy.yml` se dispara con cada push a `master`: `npm ci`, `build:gh-pages`, copia `index.html` a `404.html` (GitHub Pages no sirve rutas profundas) y publica con `actions/deploy-pages`. Requiere *Settings > Pages > Source = GitHub Actions*.
 - El target `deploy` de `angular.json` (`angular-cli-ghpages`) usa `baseHref: "/BarajeadorDeLoteria/"` y publica en la rama `gh-pages`. Requiere *Settings > Pages > Source = rama gh-pages*. Los dos modos son alternativos: elige uno.
 
-**Estilos.** Tailwind v4 vía `@tailwindcss/postcss` (`.postcssrc.json`). Los colores son clases de Tailwind en las plantillas; `src/styles.css` tiene el color de fondo, la animación de las cartas y las variantes propias `bajita:` (poca altura) y `dark:`. El presupuesto de estilos por componente es 8 kB (advertencia) y 16 kB (error) en producción.
+**Estilos.** Tailwind v4 vía `@tailwindcss/postcss` (`.postcssrc.json`). Los colores son clases de Tailwind en las plantillas; `src/styles.css` tiene el color de fondo, la animación de las cartas y la variante `dark:`. El presupuesto de estilos por componente es 8 kB (advertencia) y 16 kB (error) en producción.
 
 **Idioma.** La UI, los comentarios y los nombres de clases, métodos y propiedades están en español (`cantar`, `barajar`, `pausaSegundos`). Mantén ese criterio al añadir código. La voz usa `es-MX` como preferencia y cae a cualquier `es-*` disponible.
 

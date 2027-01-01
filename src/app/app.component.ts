@@ -1,4 +1,14 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { CartaComponent } from './componentes/carta/carta.component';
 import { Carta } from './modelos/carta';
@@ -10,6 +20,9 @@ import { VozService } from './servicios/voz.service';
 
 /** Cuántas de las cartas que siguen se descargan por adelantado. */
 const CARTAS_POR_ADELANTADO = 3;
+
+/** Dos toques con menos separación que esta cuentan como doble toque. */
+const DOBLE_TOQUE_MS = 350;
 
 /**
  * Componente raíz: dirige la partida.
@@ -56,6 +69,15 @@ export class AppComponent implements OnInit, OnDestroy {
   /** Segundos de silencio entre carta y carta. */
   readonly pausaSegundos = signal(this.memoria.leerPausa() ?? 2);
 
+  /** Diálogo que pregunta antes de borrar una ronda a medias. */
+  private readonly confirmacion = viewChild.required<ElementRef<HTMLDialogElement>>('confirmacion');
+
+  /** Momento del último toque a la carta, para reconocer el doble toque. */
+  private ultimoToque = 0;
+
+  /** true si el último toque suelto fue el que comenzó la ronda. */
+  private toqueDeInicio = false;
+
   /** Temporizador del canto automático (para poder cancelarlo). */
   private temporizador: ReturnType<typeof setTimeout> | undefined;
 
@@ -101,12 +123,39 @@ export class AppComponent implements OnInit, OnDestroy {
 
   // ---- Acciones de la carta y los botones ----
 
-  /** La carta es el botón principal: comienza, pausa o continúa el canto. */
+  /**
+   * La carta es el botón principal: un toque comienza, pausa o continúa el
+   * canto, y dos toques seguidos piden barajar de nuevo. El primer toque actúa
+   * de inmediato, sin esperar a ver si llega otro.
+   */
   tocarCarta(): void {
+    const ahora = Date.now();
+    const esSegundoToque = ahora - this.ultimoToque < DOBLE_TOQUE_MS;
+    this.ultimoToque = ahora;
+
+    if (esSegundoToque) {
+      // Quien comienza la ronda con doble clic no quiere barajar otra vez.
+      if (!this.toqueDeInicio) {
+        this.pedirNuevaRonda();
+      }
+      return;
+    }
+
+    this.toqueDeInicio = !this.cartaActual();
     if (this.cantando()) {
       this.pausar();
-    } else {
+    } else if (!this.rondaTerminada()) {
       this.comenzar();
+    }
+  }
+
+  /** Baraja de nuevo; si hay una ronda a medias, la pausa y pide confirmación. */
+  pedirNuevaRonda(): void {
+    if (this.rondaEnCurso()) {
+      this.pausar();
+      this.confirmacion().nativeElement.showModal();
+    } else {
+      this.nuevaRonda();
     }
   }
 
@@ -130,12 +179,6 @@ export class AppComponent implements OnInit, OnDestroy {
     clearTimeout(this.temporizador);
     this.voz.callar();
     this.pantalla.permitirApagado();
-  }
-
-  /** Avanza una carta a mano y la canta una sola vez. */
-  siguienteManual(): void {
-    this.pantalla.mantenerEncendida();
-    this.avanzarYCantar();
   }
 
   /** Baraja de nuevo y deja la ronda lista para comenzar, en silencio. */
