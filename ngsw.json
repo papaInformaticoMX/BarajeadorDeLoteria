@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798768101501,
+  "timestamp": 1798768475692,
   "index": "/BarajeadorDeLoteria/index.html",
   "assetGroups": [
     {
@@ -17,9 +17,9 @@
         "/BarajeadorDeLoteria/iconos/icono-192.png",
         "/BarajeadorDeLoteria/iconos/icono-512.png",
         "/BarajeadorDeLoteria/index.html",
-        "/BarajeadorDeLoteria/main-A5VKG5FS.js",
+        "/BarajeadorDeLoteria/main-JI76UZ2Y.js",
         "/BarajeadorDeLoteria/manifest.webmanifest",
-        "/BarajeadorDeLoteria/styles-W4DLUDKA.css"
+        "/BarajeadorDeLoteria/styles-JU7IBWPI.css"
       ],
       "patterns": []
     },
@@ -258,10 +258,10 @@
     "/BarajeadorDeLoteria/iconos/icono-180.png": "65f1b94de5906c0dea1181b062007390ee979fa2",
     "/BarajeadorDeLoteria/iconos/icono-192.png": "7fd936f103127b88c8e4157740cc56b04706dc37",
     "/BarajeadorDeLoteria/iconos/icono-512.png": "3dc4305981eff2bb82c31fcb6c0b7ccdf013cf3d",
-    "/BarajeadorDeLoteria/index.html": "73ee6ef7164ae571cfc1cc0639b80fc11f41f587",
-    "/BarajeadorDeLoteria/main-A5VKG5FS.js": "9e8a4ce2415a1723217655f2a66ae4823552938f",
+    "/BarajeadorDeLoteria/index.html": "24a02f5a63fddb9e5b602c678851e723a255524e",
+    "/BarajeadorDeLoteria/main-JI76UZ2Y.js": "b0343d79e98c345ca5b04d785cd6495da0d27075",
     "/BarajeadorDeLoteria/manifest.webmanifest": "fbc6b9a66a2d8a06a496a769ccc37568cdc22316",
-    "/BarajeadorDeLoteria/styles-W4DLUDKA.css": "2deb9c2abf9198f90928b3efd5a5719677c3b390"
+    "/BarajeadorDeLoteria/styles-JU7IBWPI.css": "f5243794bb3902fbcc374b25dd3e8c514ad3aff6"
   },
   "navigationUrls": [
     {
